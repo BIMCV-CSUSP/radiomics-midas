@@ -1,43 +1,63 @@
-# Towards Computer-Aided Assessment of Lumbar Disc Degeneration Based on Radiomics
+# Machine Learning Classification: Pfirrmann Disc Degeneration (Phase 2)
+This branch contains the updated machine learning pipeline and results for the automated classification of lumbar intervertebral disc degeneration. Compared to previous iterations, this version features an expanded and more balanced dataset, including a wider range of patients with Pfirrmann grades 1 through 5.
 
-## Authors
-Alejandro Mora-Rubio¹ [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0001-6012-8645), 
-Jesús Alejandro Alzate-Grizales¹ [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0003-1021-2050), 
-Joaquim Montell Serrano¹ [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0002-5597-7236), 
-Carlos Mayor-deJuan², 
-Rafael Llombart Blanco² [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0002-8790-0428), 
-Mariola Penadés Fons³ [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0002-7299-7802), and 
-Maria de la Iglesia-Vayá¹³ [<img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" 
-alt="ORCID logo" width="16" height="16" />](https://orcid.org/0000-0003-4505-8399)
+# Dataset Overview
+- Expanded Patient Cohort: This phase incorporates a significantly larger number of patient records compared to the initial trials.
 
-¹ Unidad Mixta de Imagen Biomédica FISABIO-CIPF, Fundación para el Fomento de la Investigación Sanitario y Biomédica de la Comunidad Valenciana, Valencia, Spain 
+- Improved Class Balance: The dataset has been specifically curated to include representative samples across the full spectrum of Pfirrmann degeneration grades (1 to 5), leading to more robust model generalization.
 
-² Clínica Universidad de Navarra, Pamplona, Spain
+- Data Quality: All images have been processed through the standardized segmentation and feature extraction pipeline (refer to the radiomics_extraction branch for details).
 
-³ Dirección General de Investigación e Innovación, Conselleria de Sanitat, Valencia, Spain
+# Modeling Pipeline
+The pipeline follows a rigorous data-science approach to ensure reproducibility and statistical validity:
 
-## Abstract
-Intervertebral disc degeneration (IDD) is a common age-related condition characterized by structural alterations and functional impairment of intervertebral discs, leading to various symptoms such as back and neck pain. The Pfirrmann grading system is commonly used for assessing IDD severity based on Magnetic Resonance Imaging (MRI) findings. However, this method is only qualitative, resulting in high inter-rater variability, and also time-consuming. In this study, we aimed to develop a machine learning model to automate Pfirrmann grade classification of IDD using quantitative radiomic features extracted from MRI scans. We retrospectively collected 717 MRI scans, which were manually labeled by an expert radiologist. The extracted features were utilized to train different classifiers, achieving for the 5 level grading task an average accuracy of 71\%, F1 score of 70\%, and without any disc being graded outside a $\pm1$ margin. Our findings demonstrate the potential of radiomics and machine learning to automate IDD assessment, reduce inter-rater variability, improve clinical efficiency, and support more accurate diagnoses and personalized treatment plans.
+- Data Preprocessing: Features are cleaned and filtered to prevent data leakage, ensuring no patient-level information is shared between training and validation sets.
 
-## About this repo
-1. `figures`: visual outputs or graphs related to the radiomics analysis.
-2. `notebooks`: contains Jupyter Notebooks, used during the experimentation phase.
-    - `pyradiomics` refers to the feature extraction process.
-    - `radiomics-analysis` contains the whole machine learning pipeline, from EDA to results evaluation.
-    - `cv-analysis` [UNDER DEVELOPMENT] refers to preliminary experiments on IDD classification using Computer Vision.
-3. Source (`src`): contains the final Python scripts.
-    - `radiomics/calculate` executes the feature extraction process using the provided `Params.yaml` congfiguration file.
-    - `ml/test_multiple_models` evaluates a suite of machine learning models for each experiment.
-    - `ml/random_search` evaluates different parameter combinations for the best model for each experiment.
-    - `ml/compute_metrics` evaluates the best performing model for each experiment using cross-validation.
-    - `ml/transforms` and `ml/utils` contain helper functions for data import and preprocessing.
+- Feature Selection: Statistical analysis (Shapiro-Wilk for normality, T-test or Mann-Whitney U for distribution comparison) is performed to retain only the most discriminant radiomic features.
 
-## Publication
+- Model Training: We utilize StratifiedGroupKFold cross-validation to maintain patient-level separation and ensure consistent class distributions across folds.
+
+- Model Comparison: We employ the Friedman Test for global comparison and the Wilcoxon test with Holm correction for post-hoc analysis to confirm if performance differences between classifiers are statistically significant.
+
+# Model Interpretability and Optimization
+To move beyond a "black box" approach, this phase includes advanced refinement:
+
+- Bayesian Optimization: We use BayesSearchCV to intelligently fine-tune hyperparameters, replacing traditional grid-search methods for better computational efficiency.
+
+- Probability Calibration: We apply Platt scaling (sigmoid method) to ensure model output probabilities are clinically reliable.
+
+# Results Structure
+The output generated by this pipeline is organized into:
+
+- results.csv: Comprehensive performance metrics per fold and per repeat.
+
+- predictions.csv: Raw prediction and probability data.
+
+- best_results/: Contains the fine-tuned model, calibration plots, and interpretability reports (SHAP/LIME).
+
+- model_differences/: Contains the statistical summary comparing all evaluated classifiers.
+
+# Execution 
+```
+python train_binary.py \
+  --csv /path/to/your/merged_features.csv \
+  --results_base /path/to/your/new/run \
+  or 
+python train_binary.py \
+  --csv /path/to/your/merged_features.csv \
+  --resume_run /path/to/your/old/run \
+```
+- --csv (Required): Path to the input CSV file containing radiomic features, labels, and patient identifiers.
+
+- --results_base: The root directory where all experiment folders (run_...) are stored (default: /mnt/datalake/.../binary_new).
+
+- --n_splits: Number of folds for the Stratified Group K-Fold cross-validation (default: 5).
+
+- --n_repeats: Number of cross-validation repetitions to ensure statistical robustness (default: 10).
+
+- --resume_run: Path to a previous run_... directory. If provided, the pipeline attempts to load existing results.csv and predictions.csv files instead of re-training models.
 
 
-### Cite as
+SHAP Analysis: We generate SHAP (SHapley Additive exPlanations) values to interpret how specific radiomic features influence individual Pfirrmann grade predictions.
+
+SHAP Statistical Validation: We apply the Mann-Whitney U test with Holm correction to SHAP values to statistically validate which features truly drive the model's decision-making process.
