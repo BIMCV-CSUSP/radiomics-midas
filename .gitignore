@@ -1,5 +1,5 @@
 __pycache__
 .ipynb_checkpoints
-
-data
-log
+data/*.csv
+binary2/*.csv
+data/datos_EDA/EDA_variables
